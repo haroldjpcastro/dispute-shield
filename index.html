@@ -124,11 +124,6 @@
     html {
       background-color: #060A08;
       background-color: var(--bg-base);
-      background-image:
-        linear-gradient(to bottom, var(--bg-base) 0%, transparent 96px),
-        linear-gradient(to top, var(--bg-base) 0%, transparent 140px),
-        radial-gradient(circle at 14% 14%, var(--ambient-glow-1) 0%, transparent 46%),
-        radial-gradient(circle at 86% 72%, var(--ambient-glow-2) 0%, transparent 44%);
     }
     html[data-theme="light"] {
       background-color: #F3F7F5;
@@ -144,12 +139,22 @@
       max-width: 100%;
     }
     body {
-      background: transparent;
+      background-color: #060A08;
+      background-color: var(--bg-base);
+      background-image:
+        linear-gradient(to bottom, var(--bg-base) 0%, transparent 96px),
+        linear-gradient(to top, var(--bg-base) 0%, transparent 140px),
+        radial-gradient(circle at 14% 14%, var(--ambient-glow-1) 0%, transparent 46%),
+        radial-gradient(circle at 86% 72%, var(--ambient-glow-2) 0%, transparent 44%);
       font-family: var(--font-sans);
       color: var(--text-main);
       -webkit-font-smoothing: antialiased;
       letter-spacing: -0.011em;
       line-height: 1.5;
+    }
+    html[data-theme="light"] body, body[data-theme="light"] {
+      background-color: #F3F7F5;
+      background-color: var(--bg-base);
     }
 
     .safari-top-tint {
@@ -608,6 +613,11 @@
       padding: 8px 11px;
       min-height: 38px;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    @media (max-width: 767px) {
+      input, select, textarea {
+        font-size: 16px;
+      }
     }
     input[type="date"],
     input[type="time"],
