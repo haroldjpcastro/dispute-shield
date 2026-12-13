@@ -717,45 +717,80 @@
     .csv-title { font-size: 13px; font-weight: 600; color: var(--text-main); }
     .csv-sub { font-size: 11.5px; color: var(--text-muted); }
 
-    /* Tables */
-    .table-wrap {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
+    /* Prior Order Cards (Zero Horizontal Scroll) */
+    .prior-orders-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prior-order-empty {
+      text-align: center;
+      color: var(--text-dim);
+      padding: 18px 14px;
       border: 1px solid var(--glass-border);
       border-radius: 12px;
       background: var(--bg-subcard);
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 680px;
       font-size: 12.5px;
     }
-    th {
-      text-align: left;
+    .prior-order-card {
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .prior-order-card.is-match {
+      border-color: var(--glass-border-light);
+    }
+    .prior-order-top {
+      display: grid;
+      grid-template-columns: minmax(110px, 1fr) minmax(130px, 1.15fr) auto minmax(90px, 0.9fr) auto auto;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 720px) {
+      .prior-order-top {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .prior-order-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .prior-order-fields {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .prior-age-pill {
       font-family: var(--font-mono);
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
       color: var(--text-muted);
-      padding: 10px 10px;
-      border-bottom: 1px solid var(--glass-border);
+      min-height: 36px;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 6px;
       white-space: nowrap;
     }
-    td {
-      padding: 7px 7px;
-      border-bottom: 1px solid var(--glass-border);
-      vertical-align: middle;
+    .prior-order-card input {
+      min-height: 36px;
+      padding: 6px 9px;
+      font-size: 12.5px;
     }
-    tbody tr:last-child td { border-bottom: none; }
-    tbody tr:hover td:first-child {
-      border-left: 2px solid var(--emerald-bright);
+    @media (pointer: coarse), (max-width: 1023px) {
+      .prior-order-card input {
+        font-size: 16px;
+      }
     }
-    td input {
-      min-height: 32px;
-      padding: 5px 7px;
-      font-size: 12px;
+    .check-input {
+      min-height: 48px;
+      padding: 7px 10px;
+      line-height: 1.35;
+      resize: none;
     }
     .badge-chip {
       display: inline-flex;
@@ -1162,25 +1197,7 @@
             <button type="button" class="btn" id="btnAddPriorOrder" style="min-height: 32px; font-size: 12px; padding: 0 10px;">+ Add Prior Order</button>
           </div>
 
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order ID</th>
-                  <th>Settled Date</th>
-                  <th>Age</th>
-                  <th>Amount ($)</th>
-                  <th>Email</th>
-                  <th>Shipping Address</th>
-                  <th>IP Address</th>
-                  <th>Device ID</th>
-                  <th>Match</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody id="priorOrdersBody"></tbody>
-            </table>
-          </div>
+          <div id="priorOrdersList" class="prior-orders-list"></div>
         </section>
 
         <!-- STEP 3: REASON-CODE EVIDENCE CHECKLIST & NARRATIVE -->
@@ -1292,9 +1309,10 @@
           btn.setAttribute('aria-label', label);
         }
         try { localStorage.setItem('app_theme', mode); } catch (_) {}
-        requestAnimationFrame(() => requestAnimationFrame(() => {
+        void document.documentElement.offsetHeight;
+        requestAnimationFrame(() => {
           document.documentElement.classList.remove('theme-switching');
-        }));
+        });
       }
 
       if (sysMedia && sysMedia.addEventListener) {
@@ -1462,7 +1480,7 @@
               <span class="check-box" aria-hidden="true">${checked ? '✓' : ''}</span>
               <span class="check-title">${escapeHtml(f.label)}</span>
             </button>
-            <input type="text" id="fld_${f.id}" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.placeholder)}" class="mono-input">
+            <textarea rows="2" id="fld_${f.id}" placeholder="${escapeHtml(f.placeholder)}" class="mono-input check-input">${escapeHtml(val)}</textarea>
           `;
           grid.appendChild(card);
 
@@ -1689,45 +1707,72 @@
         return `REPRESENTMENT SUMMARY (${ev.categoryLabel.toUpperCase()}): ${merchant} contests dispute on order ${orderId} ($${ev.orderVal.toFixed(2)}) processed via ${ev.gateway}. Enclosed are verified transaction logs, carrier delivery records, and customer policy/support records demonstrating valid fulfillment and cardholder authorization.`;
       }
 
-      // --- Render Prior Orders Table ---
+      // --- Render Prior Orders Cards (Zero Horizontal Scroll) ---
       function renderPriorOrdersTable(evaluatedOrders) {
-        const tbody = $('priorOrdersBody');
+        const list = $('priorOrdersList');
         if (!state.priorOrders.length) {
-          tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color: var(--text-dim); padding: 18px;">No prior settled orders added yet. Import a CSV or click "+ Add Prior Order".</td></tr>';
+          list.innerHTML = '<div class="prior-order-empty">No prior settled orders added yet. Import a CSV or click "+ Add Prior Order".</div>';
           return;
         }
-        tbody.innerHTML = '';
+        list.innerHTML = '';
         state.priorOrders.forEach((ord, idx) => {
           const ev = evaluatedOrders[idx] || {};
           const ageText = ev.age !== null && ev.age !== undefined ? `${ev.age}d` : '--';
           const matchCount = ev.matches ? Object.values(ev.matches).filter(Boolean).length : 0;
-          const badgeClass = ev.inWindow && matchCount >= 2 ? 'badge-pass' : 'badge-warn';
+          const isPass = ev.inWindow && matchCount >= 2;
+          const badgeClass = isPass ? 'badge-pass' : 'badge-warn';
           const badgeText = ev.inWindow ? `${matchCount}/4 match` : (ev.age !== null ? 'Out of window' : 'Pending');
 
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
-            <td><input type="text" data-k="id" value="${escapeHtml(ord.id)}" class="mono-input" style="min-width:112px;"></td>
-            <td><input type="date" data-k="date" value="${escapeHtml(ord.date)}" style="min-width:132px;"></td>
-            <td style="font-family:var(--font-mono); white-space:nowrap;">${ageText}</td>
-            <td><input type="number" step="0.01" data-k="amount" value="${escapeHtml(ord.amount)}" class="mono-input" style="min-width:94px;"></td>
-            <td><input type="text" data-k="email" value="${escapeHtml(ord.email)}" style="min-width:140px;"></td>
-            <td><input type="text" data-k="address" value="${escapeHtml(ord.address)}" style="min-width:160px;"></td>
-            <td><input type="text" data-k="ip" value="${escapeHtml(ord.ip)}" class="mono-input" style="min-width:110px;"></td>
-            <td><input type="text" data-k="device" value="${escapeHtml(ord.device)}" class="mono-input" style="min-width:110px;"></td>
-            <td><span class="badge-chip ${badgeClass}">${badgeText}</span></td>
-            <td><button type="button" class="btn btn-ghost" data-del="${idx}" title="Remove row" style="min-height:30px; padding:0 8px;">×</button></td>
+          const card = document.createElement('div');
+          card.className = 'prior-order-card' + (isPass ? ' is-match' : '');
+          card.innerHTML = `
+            <div class="prior-order-top">
+              <div class="field">
+                <label>Order ID</label>
+                <input type="text" data-k="id" value="${escapeHtml(ord.id)}" placeholder="#SLB-71204" class="mono-input">
+              </div>
+              <div class="field">
+                <label>Settled Date</label>
+                <input type="date" data-k="date" value="${escapeHtml(ord.date)}">
+              </div>
+              <div class="prior-age-pill" title="Days prior to disputed order">${ageText}</div>
+              <div class="field">
+                <label>Amount ($)</label>
+                <input type="number" step="0.01" data-k="amount" value="${escapeHtml(ord.amount)}" placeholder="0.00" class="mono-input">
+              </div>
+              <span class="badge-chip ${badgeClass}" style="align-self:center;">${badgeText}</span>
+              <button type="button" class="btn btn-ghost" data-del="${idx}" title="Remove row" aria-label="Remove prior order" style="min-height:36px; min-width:36px; padding:0 10px; align-self:end;">×</button>
+            </div>
+            <div class="prior-order-fields">
+              <div class="field">
+                <label>Customer Email</label>
+                <input type="email" data-k="email" value="${escapeHtml(ord.email)}" placeholder="buyer@domain.com">
+              </div>
+              <div class="field">
+                <label>Shipping Street Address</label>
+                <input type="text" data-k="address" value="${escapeHtml(ord.address)}" placeholder="1420 NW Flanders St, Portland OR 97209">
+              </div>
+              <div class="field">
+                <label>IP Address</label>
+                <input type="text" data-k="ip" value="${escapeHtml(ord.ip)}" placeholder="172.58.194.12" class="mono-input">
+              </div>
+              <div class="field">
+                <label>Device ID / Fingerprint</label>
+                <input type="text" data-k="device" value="${escapeHtml(ord.device)}" placeholder="fp_9c4e77b10a" class="mono-input">
+              </div>
+            </div>
           `;
-          tr.querySelectorAll('input').forEach(inp => {
+          card.querySelectorAll('input').forEach(inp => {
             inp.addEventListener('change', e => {
               state.priorOrders[idx][e.target.dataset.k] = e.target.value;
               evaluateAll();
             });
           });
-          tr.querySelector('[data-del]').addEventListener('click', () => {
+          card.querySelector('[data-del]').addEventListener('click', () => {
             state.priorOrders.splice(idx, 1);
             evaluateAll();
           });
-          tbody.appendChild(tr);
+          list.appendChild(card);
         });
       }
 
