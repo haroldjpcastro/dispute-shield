@@ -1955,7 +1955,19 @@
         drawHeader(1, 'Executive Overview & Network Claim Summary');
         let y = 92;
 
-        // Status Banner
+        // Status Banner (auto-sized & wrapped so text never overflows border)
+        const bannerTitle = ev.ceEligible
+          ? `STATUS: VISA CE 3.0 AUTO-REJECT ELIGIBLE (Shared: ${ev.sharedAcrossAll.join(', ')})`
+          : `STATUS: ${ev.decision} — STANDARD REPRESENTMENT`;
+        const bannerSub = `Category: ${ev.categoryLabel}  |  Gateway: ${ev.gateway}  |  Cutoff: ${ev.day7} 23:59 UTC (Safety: ${ev.day5})`;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(10.5);
+        const titleLines = doc.splitTextToSize(bannerTitle, contentW - 24);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(8.5);
+        const subLines = doc.splitTextToSize(bannerSub, contentW - 24);
+        const bannerH = 14 + titleLines.length * 13 + subLines.length * 11 + 10;
+
         if (ev.ceEligible) {
           doc.setFillColor(236, 253, 245);
           doc.setDrawColor(5, 150, 105);
@@ -1963,22 +1975,16 @@
           doc.setFillColor(248, 250, 252);
           doc.setDrawColor(148, 163, 184);
         }
-        doc.roundedRect(margin, y, contentW, 44, 4, 4, 'FD');
+        doc.roundedRect(margin, y, contentW, bannerH, 4, 4, 'FD');
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10.5);
         doc.setTextColor(ev.ceEligible ? 4 : 15, ev.ceEligible ? 120 : 23, ev.ceEligible ? 87 : 42);
-        doc.text(
-          ev.ceEligible
-            ? `STATUS: VISA CE 3.0 AUTO-REJECT ELIGIBLE (Shared: ${ev.sharedAcrossAll.join(', ')})`
-            : `STATUS: ${ev.decision} — STANDARD REPRESENTMENT`,
-          margin + 12,
-          y + 18
-        );
+        doc.text(titleLines, margin + 12, y + 17);
         doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
+        doc.setFontSize(8.5);
         doc.setTextColor(51, 65, 85);
-        doc.text(`Category: ${ev.categoryLabel}  |  Gateway: ${ev.gateway}  |  Cutoff: ${ev.day7} 23:59 UTC (Safety: ${ev.day5})`, margin + 12, y + 34);
-        y += 62;
+        doc.text(subLines, margin + 12, y + 17 + titleLines.length * 13 + 2);
+        y += bannerH + 18;
 
         // Key-Value Summary Grid
         doc.setFont('helvetica', 'bold');
@@ -1987,13 +1993,15 @@
         doc.text('1. Claim & Transaction Identification', margin, y);
         y += 14;
 
+        const netStr = (ev.netRecovery < 0 ? '-$' : '$') + Math.abs(ev.netRecovery).toFixed(2);
         const kvPairs = [
           ['Merchant', merchant, 'Gateway Dispute ID', disputeId],
           ['Disputed Order ID', orderId, 'Disputed Amount', `$${ev.orderVal.toFixed(2)}`],
           ['Card / Method', cardLast4, 'Notice Date', ev.noticeDate || '--'],
-          ['Customer Email', $('inDisputedEmail').value || '--', 'Net Recovery EV', `$${ev.netRecovery.toFixed(2)}`]
+          ['Customer Email', $('inDisputedEmail').value || '--', 'Net Recovery EV', netStr]
         ];
         doc.setFontSize(9.5);
+        const colValMaxW = contentW / 2 - 110;
         kvPairs.forEach(row => {
           doc.setFillColor(248, 250, 252);
           doc.rect(margin, y, contentW, 20, 'F');
@@ -2001,8 +2009,8 @@
           doc.text(row[0] + ':', margin + 8, y + 13);
           doc.text(row[2] + ':', margin + contentW / 2 + 8, y + 13);
           doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42);
-          doc.text(String(row[1]).slice(0, 34), margin + 100, y + 13);
-          doc.text(String(row[3]).slice(0, 34), margin + contentW / 2 + 105, y + 13);
+          doc.text(doc.splitTextToSize(String(row[1]), colValMaxW)[0], margin + 98, y + 13);
+          doc.text(doc.splitTextToSize(String(row[3]), colValMaxW)[0], margin + contentW / 2 + 104, y + 13);
           y += 22;
         });
 
@@ -2032,10 +2040,12 @@
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(9.5);
         doc.setTextColor(51, 65, 85);
-        doc.text(`Order: ${orderId}  |  Date: ${$('inDisputedDate').value || '--'}  |  Email: ${$('inDisputedEmail').value || '--'}`, margin, y);
-        y += 14;
-        doc.text(`Address: ${$('inDisputedAddress').value || '--'}  |  IP: ${$('inDisputedIp').value || '--'}  |  Device: ${$('inDisputedDevice').value || '--'}`, margin, y);
-        y += 24;
+        const fp1 = doc.splitTextToSize(`Order: ${orderId}  |  Date: ${$('inDisputedDate').value || '--'}  |  Email: ${$('inDisputedEmail').value || '--'}`, contentW);
+        doc.text(fp1, margin, y);
+        y += fp1.length * 13 + 2;
+        const fp2 = doc.splitTextToSize(`Address: ${$('inDisputedAddress').value || '--'}  |  IP: ${$('inDisputedIp').value || '--'}  |  Device: ${$('inDisputedDevice').value || '--'}`, contentW);
+        doc.text(fp2, margin, y);
+        y += fp2.length * 13 + 12;
 
         doc.setFont('helvetica', 'bold');
         doc.setFontSize(11);
@@ -2072,9 +2082,11 @@
             doc.text(String(o.date || '--'), margin + 74, y + 12);
             doc.text(o.age !== null ? `${o.age}d` : '--', margin + 142, y + 12);
             doc.text(o.amount ? `$${o.amount}` : '--', margin + 178, y + 12);
-            doc.text(`${o.inWindow ? 'IN WINDOW' : 'OUT'} | Matched: ${matchedKeys.join(', ') || 'None'}`, margin + 230, y + 12);
+            const matchStr = `${o.inWindow ? 'IN WINDOW' : 'OUT'} | Matched: ${matchedKeys.join(', ') || 'None'}`;
+            doc.text(doc.splitTextToSize(matchStr, contentW - 236)[0], margin + 230, y + 12);
             doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
-            doc.text(`Addr: ${String(o.address || '--').slice(0, 38)} | IP: ${o.ip || '--'} | Dev: ${o.device || '--'}`, margin + 6, y + 22);
+            const metaLine = `Addr: ${o.address || '--'} | IP: ${o.ip || '--'} | Dev: ${o.device || '--'}`;
+            doc.text(doc.splitTextToSize(metaLine, contentW - 12)[0], margin + 6, y + 22);
             doc.setFontSize(8.5);
             y += 28;
           });
@@ -2102,8 +2114,9 @@
           doc.setTextColor(15, 23, 42);
           doc.text(`${f.label}:`, margin + 62, y);
           doc.setFont('helvetica', 'normal'); doc.setTextColor(51, 65, 85);
-          doc.text(String(val).slice(0, 58), margin + 210, y);
-          y += 18;
+          const valLines = doc.splitTextToSize(String(val), contentW - 216);
+          doc.text(valLines, margin + 210, y);
+          y += Math.max(18, valLines.length * 12 + 6);
         });
 
         y += 14;
