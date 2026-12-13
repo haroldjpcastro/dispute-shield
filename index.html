@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#060A08" id="metaThemeColor">
+  <script>
+    (function () {
+      var mode = 'system';
+      try {
+        var saved = localStorage.getItem('app_theme');
+        if (saved === 'system' || saved === 'dark' || saved === 'light') mode = saved;
+      } catch (_) {}
+      var isLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+      var resolved = mode === 'system' ? (isLight ? 'light' : 'dark') : mode;
+      var bgHex = resolved === 'light' ? '#F3F7F5' : '#060A08';
+      var html = document.documentElement;
+      html.setAttribute('data-theme', resolved);
+      html.style.backgroundColor = bgHex;
+      var meta = document.getElementById('metaThemeColor');
+      if (meta) meta.setAttribute('content', bgHex);
+    })();
+  </script>
+  <title>DisputeShield — Chargeback &amp; Visa CE 3.0 Evidence Packet Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --font-display: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+      --bg-base: #060A08;
+      --bg-elevated: #0B120F;
+      --bg-surface: rgba(13, 22, 18, 0.78);
+      --bg-surface-hover: rgba(19, 33, 27, 0.90);
+      --bg-subcard: rgba(16, 28, 23, 0.72);
+      --bg-input: rgba(8, 14, 11, 0.88);
+      --bg-topbar: rgba(6, 10, 8, 0.72);
+
+      --glass-border: rgba(167, 243, 208, 0.10);
+      --glass-border-light: rgba(110, 231, 183, 0.24);
+      --specular-edge: inset 0 1px 0 0 rgba(209, 250, 229, 0.14);
+
+      --emerald-deep: #064E3B;
+      --emerald-primary: #059669;
+      --emerald-bright: #10B981;
+      --emerald-glow: #34D399;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+
+      --accent-teal: #2DD4BF;
+      --accent-amber: #F59E0B;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --accent-rose: #F43F5E;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+
+      --text-main: #F4FBF7;
+      --text-secondary: #D1FAE5;
+      --text-muted: #94A89E;
+      --text-dim: #647A6F;
+
+      --title-gradient: linear-gradient(135deg, #FFFFFF 0%, #D1FAE5 55%, #6EE7B7 100%);
+      --title-muted-ink: #86A396;
+      --btn-primary-bg: linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%);
+      --btn-primary-hover: linear-gradient(135deg, #34D399 0%, #10B981 50%, #059669 100%);
+      --card-wash: radial-gradient(120% 80% at 10% 0%, rgba(16, 185, 129, 0.07) 0%, transparent 55%);
+      --ambient-glow-1: rgba(5, 150, 105, 0.18);
+      --ambient-glow-2: rgba(13, 148, 136, 0.12);
+
+      --card-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.72), 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+      --card-shadow-hover: 0 24px 52px -14px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(52, 211, 153, 0.18);
+      --btn-shadow: 0 4px 16px -2px rgba(5, 150, 105, 0.42), inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
+      --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    html[data-theme="light"], body[data-theme="light"] {
+      color-scheme: light;
+      --bg-base: #F3F7F5;
+      --bg-elevated: #FFFFFF;
+      --bg-surface: rgba(255, 255, 255, 0.88);
+      --bg-surface-hover: rgba(236, 253, 245, 0.75);
+      --bg-subcard: #EDF3F0;
+      --bg-input: #FFFFFF;
+      --bg-topbar: rgba(243, 247, 245, 0.74);
+
+      --glass-border: rgba(6, 78, 59, 0.10);
+      --glass-border-light: rgba(5, 150, 105, 0.28);
+      --specular-edge: inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+
+      --emerald-primary: #047857;
+      --emerald-bright: #059669;
+      --emerald-glow: #10B981;
+      --emerald-soft: rgba(5, 150, 105, 0.10);
+
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose-soft: rgba(225, 29, 72, 0.10);
+
+      --text-main: #0B1913;
+      --text-secondary: #065F46;
+      --text-muted: #465B51;
+      --text-dim: #6B7F75;
+
+      --title-gradient: linear-gradient(135deg, #06281E 0%, #065F46 60%, #059669 100%);
+      --title-muted-ink: #5A7166;
+      --btn-primary-bg: linear-gradient(135deg, #059669 0%, #047857 55%, #064E3B 100%);
+      --btn-primary-hover: linear-gradient(135deg, #10B981 0%, #059669 55%, #047857 100%);
+      --card-wash: radial-gradient(120% 80% at 10% 0%, rgba(5, 150, 105, 0.05) 0%, transparent 58%);
+      --ambient-glow-1: rgba(16, 185, 129, 0.10);
+      --ambient-glow-2: rgba(13, 148, 136, 0.07);
+
+      --card-shadow: 0 14px 34px -14px rgba(6, 40, 30, 0.10), 0 2px 6px -1px rgba(6, 40, 30, 0.05);
+      --card-shadow-hover: 0 20px 42px -12px rgba(6, 78, 59, 0.15), 0 0 0 1px rgba(5, 150, 105, 0.22);
+      --btn-shadow: 0 4px 14px -2px rgba(4, 120, 87, 0.30), inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background-color: #060A08;
+      background-color: var(--bg-base);
+      background-image:
+        linear-gradient(to bottom, var(--bg-base) 0%, transparent 96px),
+        linear-gradient(to top, var(--bg-base) 0%, transparent 140px),
+        radial-gradient(circle at 14% 14%, var(--ambient-glow-1) 0%, transparent 46%),
+        radial-gradient(circle at 86% 72%, var(--ambient-glow-2) 0%, transparent 44%);
+    }
+    html[data-theme="light"] {
+      background-color: #F3F7F5;
+      background-color: var(--bg-base);
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      min-height: 100svh;
+      min-height: 100dvh;
+      overflow-x: clip;
+      max-width: 100%;
+    }
+    body {
+      background: transparent;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+      letter-spacing: -0.011em;
+      line-height: 1.5;
+    }
+
+    .safari-top-tint {
+      position: fixed;
+      top: 0;
+      inset-inline: 0;
+      height: 3px;
+      z-index: 51;
+      pointer-events: none;
+      background-color: var(--bg-base);
+    }
+
+    /* Sticky Frosted Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: transparent;
+      padding-top: env(safe-area-inset-top, 0px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+    .topbar-glass {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: var(--bg-topbar);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 12px max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    @media (min-width: 768px) {
+      .topbar-inner {
+        padding-inline: max(24px, env(safe-area-inset-left, 0px));
+      }
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--btn-primary-bg);
+      box-shadow: var(--btn-shadow);
+      display: grid;
+      place-items: center;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .brand-copy { min-width: 0; }
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(15px, 2.2vw, 18px);
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      margin: 0;
+      color: var(--text-main);
+    }
+    .brand-role {
+      display: inline;
+      font-weight: 500;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 6px;
+    }
+    @media (max-width: 560px) {
+      .brand-role {
+        display: block;
+        margin-left: 0;
+        font-size: 11px;
+      }
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .trust-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--emerald-bright);
+      background: var(--emerald-soft);
+      border: 1px solid var(--glass-border-light);
+    }
+    @media (min-width: 900px) {
+      .trust-pill { display: inline-flex; }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--specular-edge);
+      cursor: pointer;
+      max-width: 100%;
+      transition: transform 0.25s var(--ease-spring), background 0.2s ease, border-color 0.2s ease, box-shadow 0.25s ease;
+    }
+    .btn:hover {
+      background: var(--bg-surface-hover);
+      border-color: var(--glass-border-light);
+      transform: translateY(-1px);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn-primary {
+      background: var(--btn-primary-bg);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: #FFFFFF;
+      box-shadow: var(--btn-shadow);
+    }
+    .btn-primary:hover {
+      background: var(--btn-primary-hover);
+      border-color: rgba(110, 231, 183, 0.55);
+    }
+    .btn-wrap {
+      white-space: normal;
+      text-align: center;
+      line-height: 1.3;
+      padding: 9px 14px;
+    }
+    .btn-icon-nudge { transition: transform 0.25s var(--ease-spring); }
+    .btn:hover .btn-icon-nudge { transform: translateX(2px); }
+    .btn-ghost {
+      background: transparent;
+      border-color: var(--glass-border);
+      color: var(--text-muted);
+    }
+    .btn-ghost:hover { color: var(--text-main); }
+    .btn-icon-only {
+      width: 38px;
+      padding: 0;
+    }
+    @media (max-width: 480px) {
+      .btn-label-desktop { display: none; }
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px max(16px, env(safe-area-inset-right, 0px)) max(96px, calc(72px + env(safe-area-inset-bottom, 0px))) max(16px, env(safe-area-inset-left, 0px));
+    }
+    @media (min-width: 768px) {
+      .container {
+        padding: 28px max(24px, env(safe-area-inset-right, 0px)) 48px max(24px, env(safe-area-inset-left, 0px));
+      }
+    }
+
+    /* Hero Banner */
+    .hero {
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .hero-copy { max-width: 740px; min-width: 0; }
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald-bright);
+      margin-bottom: 8px;
+    }
+    .hero-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(24px, 3.8vw, 36px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      margin: 0 0 8px 0;
+      background: var(--title-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-title-muted {
+      color: var(--title-muted-ink);
+      -webkit-text-fill-color: var(--title-muted-ink);
+    }
+    .hero-sub {
+      margin: 0;
+      font-size: 14px;
+      color: var(--text-muted);
+      max-width: 66ch;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Specular Glass Cards */
+    .glass-card {
+      position: relative;
+      border-radius: 16px;
+      background: var(--bg-surface);
+      background-image: var(--card-wash);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--card-shadow), var(--specular-edge);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 20px;
+      transition: transform 0.3s var(--ease-spring), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+    .specular-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(420px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(52, 211, 153, 0.08), transparent 45%);
+    }
+    .specular-card:hover::before { opacity: 1; }
+
+    /* Workspace 2-Column Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .workspace-grid {
+        grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
+      }
+      .glass-card.sticky-panel {
+        position: sticky;
+        top: calc(82px + env(safe-area-inset-top, 0px));
+      }
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .section-Anchor {
+      scroll-margin-top: calc(76px + env(safe-area-inset-top, 0px));
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .step-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--emerald-bright);
+      background: var(--emerald-soft);
+      border: 1px solid var(--glass-border-light);
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0 0 3px 0;
+      color: var(--text-main);
+    }
+    .card-desc {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    /* Metric Grid */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .metric-card {
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 12px;
+      transition: transform 0.3s var(--ease-spring), border-color 0.25s ease;
+    }
+    .metric-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--glass-border-light);
+    }
+    .metric-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      line-height: 1.25;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .metric-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+    .metric-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-dim);
+      margin-top: 3px;
+    }
+    .text-emerald { color: var(--emerald-bright); }
+    .text-amber { color: var(--accent-amber); }
+    .text-rose { color: var(--accent-rose); }
+
+    /* Status Banners */
+    .status-banner {
+      border-radius: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--glass-border);
+      background: var(--bg-subcard);
+      margin-bottom: 14px;
+    }
+    .status-banner.is-emerald {
+      background: var(--emerald-soft);
+      border-color: var(--glass-border-light);
+    }
+    .status-banner.is-amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .status-banner.is-rose {
+      background: var(--rose-soft);
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+    .status-pill-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .status-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .status-detail {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0;
+      line-height: 1.45;
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .form-grid, .form-grid-3 {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .field-full { grid-column: 1 / -1; }
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .label-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+    input, select, textarea {
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--text-main);
+      background: var(--bg-input);
+      border: 1px solid var(--glass-border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      min-height: 38px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input[type="date"],
+    input[type="time"],
+    input[type="datetime-local"] {
+      display: block;
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 38px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--emerald-bright);
+      box-shadow: 0 0 0 3px var(--emerald-soft);
+    }
+    textarea {
+      min-height: 82px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .mono-input {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+    }
+
+    /* CE 3.0 Rules Checklist */
+    .rule-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    @media (max-width: 720px) {
+      .rule-list { grid-template-columns: minmax(0, 1fr); }
+    }
+    .rule-item {
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+    .rule-item.pass { border-color: var(--glass-border-light); }
+    .rule-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .rule-dot.pass {
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+      border: 1px solid var(--glass-border-light);
+    }
+    .rule-dot.fail {
+      background: var(--amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .rule-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .rule-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* CSV Dropzone */
+    .csv-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px dashed var(--glass-border-light);
+      background: var(--bg-subcard);
+      margin-bottom: 14px;
+    }
+    .csv-info { min-width: 0; flex: 1 1 220px; }
+    .csv-title { font-size: 13px; font-weight: 600; color: var(--text-main); }
+    .csv-sub { font-size: 11.5px; color: var(--text-muted); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      background: var(--bg-subcard);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+      font-size: 12.5px;
+    }
+    th {
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--glass-border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--glass-border);
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td:first-child {
+      border-left: 2px solid var(--emerald-bright);
+    }
+    td input {
+      min-height: 32px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .badge-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-pass {
+      background: var(--emerald-soft);
+      color: var(--emerald-bright);
+      border: 1px solid var(--glass-border-light);
+    }
+    .badge-warn {
+      background: var(--amber-soft);
+      color: var(--accent-amber);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    /* Checklist & Artifacts */
+    .checklist-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 640px) {
+      .checklist-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    .check-card {
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .check-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .check-head input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      min-height: 16px;
+      accent-color: var(--emerald-primary);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+    .artifact-box {
+      background: var(--bg-subcard);
+      border: 1px solid var(--glass-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .artifact-title {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--emerald-bright);
+      margin-bottom: 6px;
+    }
+    .artifact-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .artifact-list li { margin-bottom: 4px; }
+
+    /* Advisory Attribution Footer */
+    .advisory-footer {
+      margin-top: 24px;
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .advisory-footer-meta {
+      flex: 1 1 280px;
+      min-width: 0;
+    }
+    .advisory-footer-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--emerald-bright);
+      margin-bottom: 4px;
+    }
+    .advisory-footer-kicker a {
+      color: inherit;
+      text-decoration: underline;
+      text-decoration-color: rgba(16, 185, 129, 0.45);
+      text-underline-offset: 2px;
+    }
+    .advisory-footer-copy {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+      max-width: 66ch;
+    }
+    .advisory-footer-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .advisory-footer-actions .btn {
+      min-height: 44px;
+      padding: 0 14px;
+      text-decoration: none;
+    }
+
+    .disclaimer-bar {
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: max(16px, env(safe-area-inset-bottom, 0px));
+      z-index: 80;
+      background: var(--bg-elevated);
+      border: 1px solid var(--glass-border-light);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: var(--card-shadow);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      max-width: calc(100vw - 32px);
+    }
+    .toast.show { display: flex; }
+
+    @media print {
+      .screen-only { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="safari-top-tint" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="topbar-glass" aria-hidden="true"></div>
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">DisputeShield<span class="brand-role">Chargeback &amp; CE 3.0 Evidence Builder</span></h1>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="trust-pill" title="100% browser-local execution. Zero telemetry or server persistence.">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Zero-Trust Local
+        </span>
+        <button type="button" class="btn btn-ghost" id="btnReset" title="Clear all inputs">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span class="btn-label-desktop">Reset</span>
+        </button>
+        <button type="button" class="btn btn-icon-only" id="btnTheme" title="Theme: System" aria-label="Toggle color theme">
+          <span id="themeIcon"></span>
+        </button>
+        <button type="button" class="btn btn-primary" id="btnExportTop">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+          <span class="btn-label-desktop">Export PDF</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="hero-kicker">Visa Compelling Evidence 3.0 &amp; Representment Engine</div>
+        <h2 class="hero-title">Turn raw order logs into <span class="hero-title-muted">bank-ready dispute packets.</span></h2>
+        <p class="hero-sub">Deterministic triage, 7-day gateway &amp; 5-day Stripe aggregator deadline tracking, Visa 10.4 CE 3.0 two-prior-order verification, and instant vector PDF dossiers—100% inside your browser.</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn btn-primary btn-wrap" id="btnLoadSample">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Load Sample $740 Friendly Fraud Case</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <!-- LEFT STICKY COLUMN: STEP 1 TRIAGE, DEADLINES & EXPORT -->
+      <div class="stack">
+        <section class="glass-card specular-card sticky-panel section-Anchor" id="sec-triage">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Dispute Triage &amp; ROI</h3>
+              <p class="card-desc">Net recovery margin &amp; gateway cutoffs</p>
+            </div>
+            <span class="step-badge">Step 1</span>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric-card">
+              <div class="metric-label">Net Realizable Recovery</div>
+              <div class="metric-value" id="outNetRecovery">$0.00</div>
+              <div class="metric-sub" id="outWinProb">Win Est: --%</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Gateway Day-7 Cutoff</div>
+              <div class="metric-value" id="outDeadlineDay7">--</div>
+              <div class="metric-sub" id="outCutoffDay5">Day-5 Lock: --</div>
+            </div>
+          </div>
+
+          <div class="status-banner" id="triageBanner">
+            <div class="status-pill-row">
+              <span class="status-tag" id="triageTag">AWAITING INPUT</span>
+              <span class="label-hint" id="triageSubTag">Margin &amp; Probability</span>
+            </div>
+            <p class="status-detail" id="triageDetail">Enter dispute financials or load the $740 sample case to evaluate representment ROI.</p>
+          </div>
+
+          <div class="status-banner" id="ceSummaryBanner">
+            <div class="status-pill-row">
+              <span class="status-tag" id="ceSummaryTag">CE 3.0: NOT EVALUATED</span>
+            </div>
+            <p class="status-detail" id="ceSummaryDetail">Requires 2 settled orders (120–365 days prior) sharing &ge; 2 core identifiers.</p>
+          </div>
+
+          <div class="form-grid" style="margin-top: 14px;">
+            <div class="field">
+              <label for="inOrderValue">Order Value ($)</label>
+              <input type="number" id="inOrderValue" min="0" step="0.01" placeholder="740.00" class="mono-input">
+            </div>
+            <div class="field">
+              <label for="inDisputeFee">Dispute Fee ($)</label>
+              <input type="number" id="inDisputeFee" min="0" step="0.01" value="15.00" class="mono-input">
+            </div>
+            <div class="field">
+              <label for="inCogs">Unit COGS ($)</label>
+              <input type="number" id="inCogs" min="0" step="0.01" placeholder="185.00" class="mono-input">
+            </div>
+            <div class="field">
+              <label for="inLabor">Ops Labor ($)</label>
+              <input type="number" id="inLabor" min="0" step="0.01" value="25.00" class="mono-input">
+            </div>
+            <div class="field">
+              <label for="inGateway">Gateway Platform</label>
+              <select id="inGateway">
+                <option value="Shopify Payments">Shopify Payments</option>
+                <option value="Stripe">Stripe</option>
+                <option value="PayPal">PayPal</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inNoticeDate">Dispute Notice Date</label>
+              <input type="date" id="inNoticeDate">
+            </div>
+            <div class="field field-full">
+              <label for="inReasonCode">Dispute Reason Code Category</label>
+              <select id="inReasonCode">
+                <option value="fraud">Fraud / Unrecognized (Visa 10.4)</option>
+                <option value="inr">Product Not Received (INR)</option>
+                <option value="snad">Not As Described (SNAD)</option>
+                <option value="subscription">Canceled Subscription</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="margin-top: 16px; display: flex; flex-direction: column; gap: 8px;">
+            <button type="button" class="btn btn-primary btn-wrap" id="btnExportPdf" style="width: 100%;">
+              <span>Export Bank-Ready PDF Packet</span>
+              <svg class="btn-icon-nudge" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <!-- RIGHT COLUMN: STEP 2 CE 3.0 ENGINE & STEP 3 EVIDENCE MATRIX -->
+      <div class="stack">
+        <!-- STEP 2: VISA CE 3.0 ENGINE -->
+        <section class="glass-card specular-card section-Anchor" id="sec-ce3">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Visa CE 3.0 Eligibility Verification Engine</h3>
+              <p class="card-desc">Evaluates Visa 10.4 liability shift: 2+ settled prior orders (120–365 days) sharing &ge; 2 core identifiers</p>
+            </div>
+            <span class="step-badge">Step 2</span>
+          </div>
+
+          <div class="rule-list">
+            <div class="rule-item" id="ruleCount">
+              <div class="rule-dot fail" id="ruleCountDot">!</div>
+              <div>
+                <div class="rule-title">2+ Prior Settled Orders</div>
+                <div class="rule-sub" id="ruleCountSub">0 qualifying orders</div>
+              </div>
+            </div>
+            <div class="rule-item" id="ruleWindow">
+              <div class="rule-dot fail" id="ruleWindowDot">!</div>
+              <div>
+                <div class="rule-title">120–365 Day Window</div>
+                <div class="rule-sub" id="ruleWindowSub">Age deltas pending</div>
+              </div>
+            </div>
+            <div class="rule-item" id="ruleMatch">
+              <div class="rule-dot fail" id="ruleMatchDot">!</div>
+              <div>
+                <div class="rule-title">&ge; 2 Shared Identifiers</div>
+                <div class="rule-sub" id="ruleMatchSub">0 shared elements</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="csv-bar">
+            <div class="csv-info">
+              <div class="csv-title">Optional Local CSV Import (Shopify / Stripe)</div>
+              <div class="csv-sub" id="csvStatusText">Upload <code>orders_export.csv</code> or Stripe payment CSV—parsed 100% locally via PapaParse.</div>
+            </div>
+            <label class="btn" style="cursor: pointer; margin: 0;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>Import Orders CSV</span>
+              <input type="file" id="inCsvFile" accept=".csv,text/csv" style="display: none;">
+            </label>
+          </div>
+
+          <div style="margin-bottom: 14px;">
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 8px;">Disputed Transaction Fingerprint</div>
+            <div class="form-grid-3">
+              <div class="field">
+                <label for="inDisputedOrderId">Disputed Order ID</label>
+                <input type="text" id="inDisputedOrderId" placeholder="#DS-9482" class="mono-input">
+              </div>
+              <div class="field">
+                <label for="inDisputedDate">Disputed Order Date</label>
+                <input type="date" id="inDisputedDate">
+              </div>
+              <div class="field">
+                <label for="inDisputedEmail">Customer Email</label>
+                <input type="email" id="inDisputedEmail" placeholder="buyer@domain.com">
+              </div>
+              <div class="field">
+                <label for="inDisputedAddress">Shipping Street Address</label>
+                <input type="text" id="inDisputedAddress" placeholder="742 Evergreen Terrace, Austin TX">
+              </div>
+              <div class="field">
+                <label for="inDisputedIp">Customer IP Address</label>
+                <input type="text" id="inDisputedIp" placeholder="172.58.194.12" class="mono-input">
+              </div>
+              <div class="field">
+                <label for="inDisputedDevice">Device ID / Fingerprint</label>
+                <input type="text" id="inDisputedDevice" placeholder="dev_fp_88a1c90e" class="mono-input">
+              </div>
+            </div>
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; flex-wrap: wrap;">
+            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted);">Historical Undisputed Orders</div>
+            <button type="button" class="btn" id="btnAddPriorOrder" style="min-height: 32px; font-size: 12px; padding: 0 10px;">+ Add Prior Order</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Settled Date</th>
+                  <th>Age</th>
+                  <th>Amount ($)</th>
+                  <th>Email</th>
+                  <th>Shipping Address</th>
+                  <th>IP Address</th>
+                  <th>Device ID</th>
+                  <th>Match</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="priorOrdersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- STEP 3: REASON-CODE EVIDENCE CHECKLIST & NARRATIVE -->
+        <section class="glass-card specular-card section-Anchor" id="sec-evidence">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Reason-Code Evidence Matrix &amp; Narrative</h3>
+              <p class="card-desc">Mandatory network fields &amp; supporting artifacts for <strong id="activeCategoryLabel">Fraud / Unrecognized</strong></p>
+            </div>
+            <span class="step-badge">Step 3</span>
+          </div>
+
+          <div class="form-grid-3" style="margin-bottom: 14px;">
+            <div class="field">
+              <label for="inMerchantName">Merchant / Store Name</label>
+              <input type="text" id="inMerchantName" placeholder="Frøya Organics DTC">
+            </div>
+            <div class="field">
+              <label for="inGatewayDisputeId">Gateway Dispute ID</label>
+              <input type="text" id="inGatewayDisputeId" placeholder="dp_3Q8xL92eZvKYlo2C" class="mono-input">
+            </div>
+            <div class="field">
+              <label for="inCardLast4">Card Brand &amp; Last 4</label>
+              <input type="text" id="inCardLast4" placeholder="Visa •••• 4242" class="mono-input">
+            </div>
+          </div>
+
+          <div class="checklist-grid" id="dynamicChecklist"></div>
+
+          <div class="artifact-box">
+            <div class="artifact-title">Required Supporting Attachment Artifacts</div>
+            <ul class="artifact-list" id="artifactList"></ul>
+          </div>
+
+          <div class="form-grid">
+            <div class="field field-full">
+              <label for="inNarrative">Issuer Rebuttal Executive Summary <span class="label-hint">Included on Page 1 of PDF</span></label>
+              <textarea id="inNarrative" placeholder="Auto-generated rebuttal summary will appear here..."></textarea>
+            </div>
+            <div class="field field-full">
+              <label for="inSupportLog">Fulfillment &amp; Customer Support Timeline <span class="label-hint">Included on Page 3 of PDF</span></label>
+              <textarea id="inSupportLog" placeholder="Chronological carrier scans, AVS/CVV logs, and customer email/ticket timestamps..."></textarea>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Advisory Attribution Footer -->
+    <aside class="glass-card advisory-footer screen-only" aria-label="Architect Attribution">
+      <div class="advisory-footer-meta">
+        <div class="advisory-footer-kicker">
+          Engineered by <a href="https://haroldjpcastro.github.io/" target="_blank" rel="noopener noreferrer">Harold Castro</a> · Strategic Operations &amp; AI Systems Architect
+        </div>
+        <p class="advisory-footer-copy">
+          Losing margin to friendly fraud, carrier SLA gaps, or unstructured CX workflows? Let's architect resilient post-purchase &amp; dispute governance for your store.
+        </p>
+      </div>
+      <div class="advisory-footer-actions">
+        <a href="https://haroldjpcastro.github.io/" target="_blank" rel="noopener noreferrer" class="btn">Portfolio</a>
+        <a href="https://calendar.app.google/KG8VgEm2BWaaafAU6" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          <span>Book Ops Audit Review</span>
+          <svg class="btn-icon-nudge" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+      </div>
+    </aside>
+
+    <p class="disclaimer-bar screen-only">
+      Operational dispute evidence formatting tool — does not constitute legal representation or guaranteed recovery. All data remains strictly in local browser memory.
+    </p>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Theme Engine (System -> Dark -> Light -> System) ---
+      const THEME_MODES = ['system', 'dark', 'light'];
+      const sysMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+      let themeMode = 'system';
+      try {
+        const saved = localStorage.getItem('app_theme');
+        if (THEME_MODES.includes(saved)) themeMode = saved;
+      } catch (_) {}
+
+      const THEME_ICONS = {
+        system: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
+        dark: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+        light: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>'
+      };
+
+      function applyTheme(mode) {
+        themeMode = mode;
+        const resolved = mode === 'system' ? (sysMedia && sysMedia.matches ? 'light' : 'dark') : mode;
+        document.documentElement.setAttribute('data-theme', resolved);
+        const bgHex = resolved === 'light' ? '#F3F7F5' : '#060A08';
+        document.documentElement.style.backgroundColor = bgHex;
+        const metaTheme = document.getElementById('metaThemeColor');
+        if (metaTheme) metaTheme.setAttribute('content', bgHex);
+        const btn = document.getElementById('btnTheme');
+        const iconEl = document.getElementById('themeIcon');
+        if (iconEl) iconEl.innerHTML = THEME_ICONS[mode];
+        if (btn) {
+          const label = 'Theme: ' + mode.charAt(0).toUpperCase() + mode.slice(1);
+          btn.title = label;
+          btn.setAttribute('aria-label', label);
+        }
+        try { localStorage.setItem('app_theme', mode); } catch (_) {}
+      }
+
+      if (sysMedia && sysMedia.addEventListener) {
+        sysMedia.addEventListener('change', () => {
+          if (themeMode === 'system') applyTheme('system');
+        });
+      }
+      applyTheme(themeMode);
+
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        const next = THEME_MODES[(THEME_MODES.indexOf(themeMode) + 1) % THEME_MODES.length];
+        applyTheme(next);
+      });
+
+      // Specular card pointer tracking
+      document.querySelectorAll('.specular-card').forEach(card => {
+        card.addEventListener('pointermove', e => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty('--mouse-x', (e.clientX - rect.left) + 'px');
+          card.style.setProperty('--mouse-y', (e.clientY - rect.top) + 'px');
+        });
+      });
+
+      // --- Reason-Code Matrix Config ---
+      const REASON_CONFIG = {
+        fraud: {
+          label: 'Fraud / Unrecognized (Visa 10.4)',
+          winProb: 0.34,
+          fields: [
+            { id: 'avsMatch', label: 'AVS Street Match', placeholder: 'Y - Street & ZIP Match' },
+            { id: 'cvvPass', label: 'CVV / CVC Verification', placeholder: 'M - Exact CVV Match' },
+            { id: 'ceToken', label: 'CE 3.0 Match Token / Status', placeholder: '2 Prior Orders Matched' },
+            { id: 'orderIpLog', label: 'Order IP & Geolocation Log', placeholder: '172.58.194.12 (Austin, TX)' }
+          ],
+          artifacts: [
+            'Carrier Proof of Delivery (POD) with GPS coordinates or signature confirmation',
+            'Historical transaction ledger showing 2+ undisputed orders (120–365 days prior)',
+            'Download / portal access logs (for digital or hybrid goods)'
+          ]
+        },
+        inr: {
+          label: 'Product Not Received (INR)',
+          winProb: 0.58,
+          fields: [
+            { id: 'carrierName', label: 'Carrier Name', placeholder: 'UPS Ground / FedEx / USPS' },
+            { id: 'trackingId', label: 'Tracking Number', placeholder: '1Z999AA10123456784' },
+            { id: 'deliveryTs', label: 'Exact Delivery Timestamp (UTC)', placeholder: '2026-12-09 14:22 UTC' },
+            { id: 'postalMatch', label: 'Delivery Postal Code Match', placeholder: 'Confirmed: 78701' }
+          ],
+          artifacts: [
+            'Full carrier route transit & scan history from origin to doorstep',
+            'Proof of shipping to verified billing/checkout shipping address',
+            'Customer delivery acknowledgement or support confirmation'
+          ]
+        },
+        snad: {
+          label: 'Not As Described (SNAD)',
+          winProb: 0.46,
+          fields: [
+            { id: 'skuDetails', label: 'Product SKU & Description', placeholder: 'SKU-FRY-BUNDLE-04' },
+            { id: 'returnUrl', label: 'Return Policy URL', placeholder: 'https://store.com/policies/refund' },
+            { id: 'policyAck', label: 'Policy Acknowledgment Log', placeholder: 'Checkout checkbox timestamped' },
+            { id: 'supportRef', label: 'Support Ticket Reference', placeholder: 'Zendesk #44192 (No return requested)' }
+          ],
+          artifacts: [
+            'Product specification sheet & listing screenshots at time of purchase',
+            'Terms of service / refund policy snapshot accepted at checkout',
+            'Return shipping label tracking (proving goods were never returned)'
+          ]
+        },
+        subscription: {
+          label: 'Canceled Subscription',
+          winProb: 0.52,
+          fields: [
+            { id: 'optInTs', label: 'Initial Opt-In Timestamp', placeholder: '2026-06-14 09:11 UTC' },
+            { id: 'termsAccept', label: 'Subscription Terms Acceptance', placeholder: 'Recurring consent logged' },
+            { id: 'renewalNotice', label: 'Prior Renewal Notice Date', placeholder: 'Email sent 7 days prior' },
+            { id: 'cancelAttempt', label: 'Cancellation Log Status', placeholder: 'No cancellation prior to billing' }
+          ],
+          artifacts: [
+            'Customer billing portal access & login history',
+            'Recurring payment reminder / upcoming charge warning emails',
+            'Clear cancellation & renewal terms presented at checkout'
+          ]
+        }
+      };
+
+      // --- App State ---
+      const state = {
+        priorOrders: [],
+        checklistValues: {},
+        checklistChecked: {},
+        narrativeEdited: false,
+        lastEval: null
+      };
+
+      const $ = id => document.getElementById(id);
+
+      function todayISO() {
+        const d = new Date();
+        return d.toISOString().slice(0, 10);
+      }
+
+      function addDaysISO(isoDate, days) {
+        if (!isoDate) return '--';
+        const parts = isoDate.split('-').map(Number);
+        if (parts.length !== 3) return '--';
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+        dt.setUTCDate(dt.getUTCDate() + days);
+        return dt.toISOString().slice(0, 10);
+      }
+
+      function diffDays(laterISO, earlierISO) {
+        if (!laterISO || !earlierISO) return null;
+        const a = Date.parse(laterISO + 'T00:00:00Z');
+        const b = Date.parse(earlierISO + 'T00:00:00Z');
+        if (Number.isNaN(a) || Number.isNaN(b)) return null;
+        return Math.round((a - b) / 86400000);
+      }
+
+      function norm(val) {
+        return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // --- Render Step 3 Checklist ---
+      function renderChecklist() {
+        const reasonKey = $('inReasonCode').value;
+        const cfg = REASON_CONFIG[reasonKey];
+        $('activeCategoryLabel').textContent = cfg.label;
+
+        const grid = $('dynamicChecklist');
+        grid.innerHTML = '';
+        cfg.fields.forEach(f => {
+          const val = state.checklistValues[f.id] || '';
+          const checked = state.checklistChecked[f.id] !== undefined ? state.checklistChecked[f.id] : Boolean(val);
+          const card = document.createElement('div');
+          card.className = 'check-card';
+          card.innerHTML = `
+            <div class="check-head">
+              <input type="checkbox" id="chk_${f.id}" ${checked ? 'checked' : ''} aria-label="Verify ${escapeHtml(f.label)}">
+              <span class="check-title">${escapeHtml(f.label)}</span>
+            </div>
+            <input type="text" id="fld_${f.id}" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.placeholder)}" class="mono-input">
+          `;
+          grid.appendChild(card);
+
+          card.querySelector(`#fld_${f.id}`).addEventListener('input', e => {
+            state.checklistValues[f.id] = e.target.value;
+            if (e.target.value.trim() && state.checklistChecked[f.id] === undefined) {
+              card.querySelector(`#chk_${f.id}`).checked = true;
+              state.checklistChecked[f.id] = true;
+            }
+          });
+          card.querySelector(`#chk_${f.id}`).addEventListener('change', e => {
+            state.checklistChecked[f.id] = e.target.checked;
+          });
+        });
+
+        const artList = $('artifactList');
+        artList.innerHTML = cfg.artifacts.map(a => `<li>${escapeHtml(a)}</li>`).join('');
+      }
+
+      // --- Evaluate CE 3.0 & Triage ---
+      function evaluateAll() {
+        const orderVal = parseFloat($('inOrderValue').value) || 0;
+        const fee = parseFloat($('inDisputeFee').value) || 0;
+        const cogs = parseFloat($('inCogs').value) || 0;
+        const labor = parseFloat($('inLabor').value) || 0;
+        const gateway = $('inGateway').value;
+        const noticeDate = $('inNoticeDate').value;
+        const reasonKey = $('inReasonCode').value;
+        const cfg = REASON_CONFIG[reasonKey];
+
+        // Deadlines
+        const day7 = addDaysISO(noticeDate, 7);
+        const day5 = addDaysISO(noticeDate, 5);
+        $('outDeadlineDay7').textContent = day7 === '--' ? '--' : day7;
+        $('outCutoffDay5').textContent = day5 === '--'
+          ? 'Day-5 Lock: --'
+          : (gateway === 'Stripe' ? `Stripe Aggregator Lock: ${day5}` : `Processor Safety Cutoff: ${day5}`);
+
+        // CE 3.0 Verification
+        const refDate = $('inDisputedDate').value || noticeDate;
+        const dEmail = norm($('inDisputedEmail').value);
+        const dAddr = norm($('inDisputedAddress').value);
+        const dIp = norm($('inDisputedIp').value);
+        const dDev = norm($('inDisputedDevice').value);
+
+        const evaluatedOrders = state.priorOrders.map(ord => {
+          const age = diffDays(refDate, ord.date);
+          const inWindow = age !== null && age >= 120 && age <= 365;
+          const matches = {
+            email: Boolean(dEmail && norm(ord.email) === dEmail),
+            address: Boolean(dAddr && norm(ord.address) === dAddr),
+            ip: Boolean(dIp && norm(ord.ip) === dIp),
+            device: Boolean(dDev && norm(ord.device) === dDev)
+          };
+          return { ...ord, age, inWindow, matches };
+        });
+
+        const windowOrders = evaluatedOrders.filter(o => o.inWindow);
+        const hasTwoOrders = evaluatedOrders.length >= 2;
+        const hasTwoInWindow = windowOrders.length >= 2;
+
+        // Shared elements across ALL 3 orders (disputed + at least 2 qualifying prior orders in 120-365d)
+        const sharedAcrossAll = [];
+        if (hasTwoInWindow) {
+          const checkOrders = windowOrders.slice(0, 2);
+          if (dEmail && checkOrders.every(o => o.matches.email)) sharedAcrossAll.push('Email');
+          if (dAddr && checkOrders.every(o => o.matches.address)) sharedAcrossAll.push('Shipping Address');
+          if (dIp && checkOrders.every(o => o.matches.ip)) sharedAcrossAll.push('IP Address');
+          if (dDev && checkOrders.every(o => o.matches.device)) sharedAcrossAll.push('Device ID');
+        }
+
+        const ceEligible = hasTwoInWindow && sharedAcrossAll.length >= 2;
+
+        // Update Rule Indicators
+        const setRule = (itemEl, dotEl, subEl, pass, subText) => {
+          itemEl.classList.toggle('pass', pass);
+          dotEl.className = 'rule-dot ' + (pass ? 'pass' : 'fail');
+          dotEl.textContent = pass ? '✓' : '!';
+          subEl.textContent = subText;
+        };
+
+        setRule($('ruleCount'), $('ruleCountDot'), $('ruleCountSub'), hasTwoOrders,
+          `${evaluatedOrders.length} prior order${evaluatedOrders.length === 1 ? '' : 's'} logged`);
+        setRule($('ruleWindow'), $('ruleWindowDot'), $('ruleWindowSub'), hasTwoInWindow,
+          `${windowOrders.length} within 120–365d window`);
+        setRule($('ruleMatch'), $('ruleMatchDot'), $('ruleMatchSub'), sharedAcrossAll.length >= 2,
+          sharedAcrossAll.length ? `Matched: ${sharedAcrossAll.join(', ')}` : 'Need ≥ 2 shared identifiers');
+
+        // CE Summary Banner
+        const ceBanner = $('ceSummaryBanner');
+        const ceTag = $('ceSummaryTag');
+        const ceDetail = $('ceSummaryDetail');
+        ceBanner.className = 'status-banner ' + (ceEligible ? 'is-emerald' : (reasonKey === 'fraud' ? 'is-amber' : ''));
+        if (ceEligible) {
+          ceTag.textContent = 'CE 3.0 AUTO-REJECT ELIGIBLE';
+          ceTag.className = 'status-tag text-emerald';
+          ceDetail.textContent = `Liability shift qualified (${windowOrders.length} prior settled orders in 120–365d). Shared: ${sharedAcrossAll.join(' + ')}.`;
+        } else if (reasonKey === 'fraud') {
+          ceTag.textContent = 'STANDARD REPRESENTMENT REQUIRED';
+          ceTag.className = 'status-tag text-amber';
+          const gaps = [];
+          if (!hasTwoInWindow) gaps.push('2 settled orders in 120–365 day window');
+          if (sharedAcrossAll.length < 2) gaps.push('≥ 2 shared identifiers (Email, Address, IP, Device)');
+          ceDetail.textContent = `Missing CE 3.0 criteria: ${gaps.join(' and ')}.`;
+        } else {
+          ceTag.textContent = 'CE 3.0: APPLIES TO VISA 10.4 FRAUD';
+          ceTag.className = 'status-tag';
+          ceDetail.textContent = 'Historical order ledger still strengthens cardholder identity & delivery proof.';
+        }
+
+        // Net Realizable Recovery
+        const netRecovery = orderVal - fee - cogs - labor;
+        const netEl = $('outNetRecovery');
+        netEl.textContent = (netRecovery < 0 ? '-$' : '$') + Math.abs(netRecovery).toFixed(2);
+        netEl.className = 'metric-value ' + (netRecovery > 0 ? 'text-emerald' : (orderVal > 0 ? 'text-rose' : ''));
+
+        const winProb = ceEligible && reasonKey === 'fraud' ? 0.92 : cfg.winProb;
+        $('outWinProb').textContent = orderVal > 0 ? `Win Est: ${Math.round(winProb * 100)}%` : 'Win Est: --%';
+
+        // Triage Decision
+        const tBanner = $('triageBanner');
+        const tTag = $('triageTag');
+        const tSub = $('triageSubTag');
+        const tDetail = $('triageDetail');
+        tBanner.className = 'status-banner';
+
+        let decision = 'AWAITING INPUT';
+        if (orderVal <= 0) {
+          tTag.textContent = 'AWAITING INPUT';
+          tTag.className = 'status-tag';
+          tSub.textContent = 'Margin & Probability';
+          tDetail.textContent = 'Enter dispute financials or load the $740 sample case to evaluate representment ROI.';
+        } else if (netRecovery <= 0 || (orderVal < 35 && winProb < 0.45 && !ceEligible)) {
+          decision = 'OPERATIONAL WRITE-OFF';
+          tBanner.classList.add('is-rose');
+          tTag.textContent = decision;
+          tTag.className = 'status-tag text-rose';
+          tSub.textContent = `Net ${netRecovery < 0 ? '-' : ''}$${Math.abs(netRecovery).toFixed(2)}`;
+          tDetail.textContent = `Dispute fee ($${fee.toFixed(0)}), COGS ($${cogs.toFixed(0)}), and ops labor ($${labor.toFixed(0)}) exceed recoverable margin. Recommend write-off.`;
+        } else if (ceEligible || (netRecovery > 0 && winProb >= 0.45)) {
+          decision = 'AGGRESSIVE DEFENSE';
+          tBanner.classList.add('is-emerald');
+          tTag.textContent = decision;
+          tTag.className = 'status-tag text-emerald';
+          tSub.textContent = `+$${netRecovery.toFixed(2)} Net EV`;
+          tDetail.textContent = ceEligible
+            ? `Strong positive ROI (+$${netRecovery.toFixed(2)}) backed by Visa CE 3.0 liability shift. Submit before ${day5} (${gateway} safety cutoff).`
+            : `Positive net margin (+$${netRecovery.toFixed(2)}) with ${Math.round(winProb * 100)}% category win rate. Submit before ${day7} 23:59 UTC.`;
+        } else {
+          decision = 'SELECTIVE DEFENSE';
+          tBanner.classList.add('is-amber');
+          tTag.textContent = decision;
+          tTag.className = 'status-tag text-amber';
+          tSub.textContent = `+$${netRecovery.toFixed(2)} Net`;
+          tDetail.textContent = `Positive margin (+$${netRecovery.toFixed(2)}), but ${Math.round(winProb * 100)}% win rate without CE 3.0. Attach strong POD & support logs.`;
+        }
+
+        state.lastEval = {
+          orderVal, fee, cogs, labor, netRecovery, winProb, gateway, noticeDate, day5, day7,
+          reasonKey, categoryLabel: cfg.label, decision, ceEligible, sharedAcrossAll,
+          evaluatedOrders, windowOrders
+        };
+
+        if (!state.narrativeEdited && orderVal > 0) {
+          $('inNarrative').value = buildDefaultNarrative(state.lastEval);
+        }
+
+        renderPriorOrdersTable(evaluatedOrders);
+      }
+
+      function buildDefaultNarrative(ev) {
+        const orderId = $('inDisputedOrderId').value || '[Order ID]';
+        const merchant = $('inMerchantName').value || 'the Merchant';
+        if (ev.ceEligible && ev.reasonKey === 'fraud') {
+          return `REBUTTAL SUMMARY — VISA COMPELLING EVIDENCE 3.0 (CATEGORY 10.4): ${merchant} submits deterministic proof that disputed order ${orderId} ($${ev.orderVal.toFixed(2)}) was authorized by the legitimate cardholder. Per Visa CE 3.0 mandate, we provide ${ev.windowOrders.length} prior undisputed, settled transactions occurring between 120 and 365 days prior that share ${ev.sharedAcrossAll.length} core identifiers (${ev.sharedAcrossAll.join(', ')}). Liability shifts to the issuing bank for automatic rejection.`;
+        }
+        return `REPRESENTMENT SUMMARY (${ev.categoryLabel.toUpperCase()}): ${merchant} contests dispute on order ${orderId} ($${ev.orderVal.toFixed(2)}) processed via ${ev.gateway}. Enclosed are verified transaction logs, carrier delivery records, and customer policy/support records demonstrating valid fulfillment and cardholder authorization.`;
+      }
+
+      // --- Render Prior Orders Table ---
+      function renderPriorOrdersTable(evaluatedOrders) {
+        const tbody = $('priorOrdersBody');
+        if (!state.priorOrders.length) {
+          tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color: var(--text-dim); padding: 18px;">No prior settled orders added yet. Import a CSV or click "+ Add Prior Order".</td></tr>';
+          return;
+        }
+        tbody.innerHTML = '';
+        state.priorOrders.forEach((ord, idx) => {
+          const ev = evaluatedOrders[idx] || {};
+          const ageText = ev.age !== null && ev.age !== undefined ? `${ev.age}d` : '--';
+          const matchCount = ev.matches ? Object.values(ev.matches).filter(Boolean).length : 0;
+          const badgeClass = ev.inWindow && matchCount >= 2 ? 'badge-pass' : 'badge-warn';
+          const badgeText = ev.inWindow ? `${matchCount}/4 match` : (ev.age !== null ? 'Out of window' : 'Pending');
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><input type="text" data-k="id" value="${escapeHtml(ord.id)}" class="mono-input" style="min-width:86px;"></td>
+            <td><input type="date" data-k="date" value="${escapeHtml(ord.date)}" style="min-width:128px;"></td>
+            <td style="font-family:var(--font-mono); white-space:nowrap;">${ageText}</td>
+            <td><input type="number" step="0.01" data-k="amount" value="${escapeHtml(ord.amount)}" class="mono-input" style="min-width:76px;"></td>
+            <td><input type="text" data-k="email" value="${escapeHtml(ord.email)}" style="min-width:140px;"></td>
+            <td><input type="text" data-k="address" value="${escapeHtml(ord.address)}" style="min-width:160px;"></td>
+            <td><input type="text" data-k="ip" value="${escapeHtml(ord.ip)}" class="mono-input" style="min-width:110px;"></td>
+            <td><input type="text" data-k="device" value="${escapeHtml(ord.device)}" class="mono-input" style="min-width:110px;"></td>
+            <td><span class="badge-chip ${badgeClass}">${badgeText}</span></td>
+            <td><button type="button" class="btn btn-ghost" data-del="${idx}" title="Remove row" style="min-height:30px; padding:0 8px;">×</button></td>
+          `;
+          tr.querySelectorAll('input').forEach(inp => {
+            inp.addEventListener('change', e => {
+              state.priorOrders[idx][e.target.dataset.k] = e.target.value;
+              evaluateAll();
+            });
+          });
+          tr.querySelector('[data-del]').addEventListener('click', () => {
+            state.priorOrders.splice(idx, 1);
+            evaluateAll();
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      // --- CSV Import (PapaParse) ---
+      $('inCsvFile').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (typeof Papa === 'undefined') {
+          showToast('CSV parser still loading—please retry in a second.');
+          return;
+        }
+        Papa.parse(file, {
+          header: true,
+          skipEmptyLines: true,
+          complete: results => {
+            const rows = results.data || [];
+            const targetEmail = norm($('inDisputedEmail').value);
+            const mapped = [];
+            rows.forEach((r, i) => {
+              const email = r['Email'] || r['Customer Email'] || r['email'] || '';
+              if (targetEmail && email && norm(email) !== targetEmail) return;
+              const rawDate = (r['Created at'] || r['Paid at'] || r['Created (UTC)'] || r['Date'] || r['date'] || '').slice(0, 10);
+              const amt = parseFloat(String(r['Total'] || r['Amount'] || r['amount'] || '0').replace(/[^0-9.-]/g, '')) || 0;
+              mapped.push({
+                id: r['Name'] || r['Order ID'] || r['id'] || `#CSV-${i + 1}`,
+                date: rawDate,
+                amount: amt ? amt.toFixed(2) : '',
+                email: email,
+                address: r['Shipping Street'] || r['Shipping Address1'] || r['Shipping Address'] || r['address'] || '',
+                ip: r['Browser IP'] || r['IP Address'] || r['ip'] || '',
+                device: r['Device ID'] || r['Fingerprint'] || r['device'] || ''
+              });
+            });
+            if (!mapped.length) {
+              showToast('No matching orders found in CSV for current email.');
+              return;
+            }
+            state.priorOrders = mapped.slice(0, 12);
+            $('csvStatusText').textContent = `Loaded ${state.priorOrders.length} local order(s) from ${file.name}.`;
+            evaluateAll();
+            showToast(`Imported ${state.priorOrders.length} order(s) locally.`);
+          },
+          error: () => showToast('Could not parse CSV file.')
+        });
+      });
+
+      // --- Sample $740 Friendly Fraud Loader ---
+      function loadSampleCase() {
+        const today = todayISO();
+        $('inOrderValue').value = '740.00';
+        $('inDisputeFee').value = '15.00';
+        $('inCogs').value = '185.00';
+        $('inLabor').value = '25.00';
+        $('inGateway').value = 'Shopify Payments';
+        $('inNoticeDate').value = today;
+        $('inReasonCode').value = 'fraud';
+
+        $('inDisputedOrderId').value = '#FRY-88412';
+        $('inDisputedDate').value = addDaysISO(today, -2);
+        $('inDisputedEmail').value = 'm.henderson@pacificmail.io';
+        $('inDisputedAddress').value = '1420 NW Flanders St, Portland OR 97209';
+        $('inDisputedIp').value = '172.58.194.12';
+        $('inDisputedDevice').value = 'fp_9c4e77b10a';
+
+        $('inMerchantName').value = 'Frøya Organics DTC';
+        $('inGatewayDisputeId').value = 'dp_3Q8xL92eZvKYlo2C';
+        $('inCardLast4').value = 'Visa •••• 4242';
+
+        state.priorOrders = [
+          {
+            id: '#FRY-71204',
+            date: addDaysISO(today, -184),
+            amount: '310.00',
+            email: 'm.henderson@pacificmail.io',
+            address: '1420 NW Flanders St, Portland OR 97209',
+            ip: '172.58.194.12',
+            device: 'fp_9c4e77b10a'
+          },
+          {
+            id: '#FRY-63918',
+            date: addDaysISO(today, -296),
+            amount: '245.00',
+            email: 'm.henderson@pacificmail.io',
+            address: '1420 NW Flanders St, Portland OR 97209',
+            ip: '172.58.194.12',
+            device: 'fp_9c4e77b10a'
+          }
+        ];
+
+        state.checklistValues = {
+          avsMatch: 'Y - Street & ZIP 97209 Exact Match',
+          cvvPass: 'M - CVV2 Verified at Checkout',
+          ceToken: 'CE 3.0 Eligible (2 Prior Orders: 182d & 294d)',
+          orderIpLog: '172.58.194.12 (Portland, OR — Matches Billing)'
+        };
+        state.checklistChecked = { avsMatch: true, cvvPass: true, ceToken: true, orderIpLog: true };
+        state.narrativeEdited = false;
+
+        $('inSupportLog').value = [
+          `[${addDaysISO(today, -2)} 14:18 UTC] Order #FRY-88412 ($740.00) placed with AVS=Y, CVV=M, IP 172.58.194.12.`,
+          `[${addDaysISO(today, -1)} 21:05 UTC] Carrier UPS Ground #1Z999AA10123456784 delivered to 1420 NW Flanders St (Front Porch Photo + GPS).`,
+          `[${today} 08:40 UTC] Chargeback notice received (Visa 10.4). Automated CE 3.0 check matched 2 prior settled orders (#FRY-71204, #FRY-63918).`
+        ].join('\n');
+
+        renderChecklist();
+        evaluateAll();
+        showToast('Loaded $740 Friendly Fraud case — CE 3.0 Auto-Reject Eligible!');
+      }
+
+      // --- Reset ---
+      function resetAll() {
+        ['inOrderValue', 'inCogs', 'inDisputedOrderId', 'inDisputedEmail', 'inDisputedAddress', 'inDisputedIp', 'inDisputedDevice', 'inMerchantName', 'inGatewayDisputeId', 'inCardLast4', 'inNarrative', 'inSupportLog'].forEach(id => {
+          $(id).value = '';
+        });
+        $('inDisputeFee').value = '15.00';
+        $('inLabor').value = '25.00';
+        $('inNoticeDate').value = todayISO();
+        $('inDisputedDate').value = todayISO();
+        $('inReasonCode').value = 'fraud';
+        $('csvStatusText').innerHTML = 'Upload <code>orders_export.csv</code> or Stripe payment CSV—parsed 100% locally via PapaParse.';
+        state.priorOrders = [];
+        state.checklistValues = {};
+        state.checklistChecked = {};
+        state.narrativeEdited = false;
+        renderChecklist();
+        evaluateAll();
+        showToast('Workspace cleared.');
+      }
+
+      // --- Vector PDF Generation (jsPDF) ---
+      function exportPDF() {
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF engine is loading—please try again in a moment.');
+          return;
+        }
+        evaluateAll();
+        const ev = state.lastEval;
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const margin = 44;
+        const contentW = pageW - margin * 2;
+
+        const merchant = $('inMerchantName').value || 'Merchant Store';
+        const disputeId = $('inGatewayDisputeId').value || 'N/A';
+        const orderId = $('inDisputedOrderId').value || 'N/A';
+        const cardLast4 = $('inCardLast4').value || 'N/A';
+
+        function drawHeader(pageNum, subtitle) {
+          doc.setFillColor(15, 23, 42);
+          doc.rect(0, 0, pageW, 64, 'F');
+          doc.setFillColor(5, 150, 105);
+          doc.rect(0, 64, pageW, 3, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(14);
+          doc.text('DISPUTESHIELD // CHARGEBACK EVIDENCE DOSSIER', margin, 28);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          doc.setTextColor(209, 250, 229);
+          doc.text(subtitle, margin, 46);
+          doc.text(`Page ${pageNum} of 3`, pageW - margin, 46, { align: 'right' });
+        }
+
+        function drawFooter() {
+          const y = 752;
+          doc.setDrawColor(203, 213, 225);
+          doc.line(margin, y - 14, pageW - margin, y - 14);
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(8);
+          doc.setTextColor(100, 116, 139);
+          doc.text('Prepared via DisputeShield Compliance Engine. Schedule operational systems architecture at https://calendar.app.google/KG8VgEm2BWaaafAU6', margin, y);
+          doc.text('Operational dispute evidence formatting tool — does not constitute legal representation or guaranteed recovery.', margin, y + 11);
+        }
+
+        // PAGE 1: Executive Overview & Network Claim Summary
+        drawHeader(1, 'Executive Overview & Network Claim Summary');
+        let y = 92;
+
+        // Status Banner
+        if (ev.ceEligible) {
+          doc.setFillColor(236, 253, 245);
+          doc.setDrawColor(5, 150, 105);
+        } else {
+          doc.setFillColor(248, 250, 252);
+          doc.setDrawColor(148, 163, 184);
+        }
+        doc.roundedRect(margin, y, contentW, 44, 4, 4, 'FD');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(ev.ceEligible ? 4 : 15, ev.ceEligible ? 120 : 23, ev.ceEligible ? 87 : 42);
+        doc.text(
+          ev.ceEligible
+            ? `STATUS: VISA CE 3.0 AUTO-REJECT ELIGIBLE (Shared: ${ev.sharedAcrossAll.join(', ')})`
+            : `STATUS: ${ev.decision} — STANDARD REPRESENTMENT`,
+          margin + 12,
+          y + 18
+        );
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(51, 65, 85);
+        doc.text(`Category: ${ev.categoryLabel}  |  Gateway: ${ev.gateway}  |  Cutoff: ${ev.day7} 23:59 UTC (Safety: ${ev.day5})`, margin + 12, y + 34);
+        y += 62;
+
+        // Key-Value Summary Grid
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text('1. Claim & Transaction Identification', margin, y);
+        y += 14;
+
+        const kvPairs = [
+          ['Merchant', merchant, 'Gateway Dispute ID', disputeId],
+          ['Disputed Order ID', orderId, 'Disputed Amount', `$${ev.orderVal.toFixed(2)}`],
+          ['Card / Method', cardLast4, 'Notice Date', ev.noticeDate || '--'],
+          ['Customer Email', $('inDisputedEmail').value || '--', 'Net Recovery EV', `$${ev.netRecovery.toFixed(2)}`]
+        ];
+        doc.setFontSize(9.5);
+        kvPairs.forEach(row => {
+          doc.setFillColor(248, 250, 252);
+          doc.rect(margin, y, contentW, 20, 'F');
+          doc.setFont('helvetica', 'bold'); doc.setTextColor(71, 85, 105);
+          doc.text(row[0] + ':', margin + 8, y + 13);
+          doc.text(row[2] + ':', margin + contentW / 2 + 8, y + 13);
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(15, 23, 42);
+          doc.text(String(row[1]).slice(0, 34), margin + 100, y + 13);
+          doc.text(String(row[3]).slice(0, 34), margin + contentW / 2 + 105, y + 13);
+          y += 22;
+        });
+
+        y += 16;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text('2. Executive Rebuttal Statement', margin, y);
+        y += 14;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(10);
+        doc.setTextColor(30, 41, 59);
+        const narrLines = doc.splitTextToSize($('inNarrative').value || 'No executive narrative provided.', contentW);
+        doc.text(narrLines, margin, y);
+        drawFooter();
+
+        // PAGE 2: Core Evidence & CE 3.0 Prior Transaction Ledger
+        doc.addPage();
+        drawHeader(2, 'Core Evidence & Visa CE 3.0 Prior Transaction Ledger');
+        y = 92;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Disputed Order Fingerprint', margin, y);
+        y += 14;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(51, 65, 85);
+        doc.text(`Order: ${orderId}  |  Date: ${$('inDisputedDate').value || '--'}  |  Email: ${$('inDisputedEmail').value || '--'}`, margin, y);
+        y += 14;
+        doc.text(`Address: ${$('inDisputedAddress').value || '--'}  |  IP: ${$('inDisputedIp').value || '--'}  |  Device: ${$('inDisputedDevice').value || '--'}`, margin, y);
+        y += 24;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Historical Undisputed Transaction Ledger (120–365 Day Window)', margin, y);
+        y += 14;
+
+        // Table Header
+        doc.setFillColor(15, 23, 42);
+        doc.rect(margin, y, contentW, 20, 'F');
+        doc.setFontSize(8.5);
+        doc.setTextColor(255, 255, 255);
+        doc.text('Order ID', margin + 6, y + 13);
+        doc.text('Settled Date', margin + 74, y + 13);
+        doc.text('Age', margin + 142, y + 13);
+        doc.text('Amount', margin + 178, y + 13);
+        doc.text('Address / IP / Device Match', margin + 230, y + 13);
+        y += 22;
+
+        if (!ev.evaluatedOrders.length) {
+          doc.setFont('helvetica', 'normal');
+          doc.setTextColor(100, 116, 139);
+          doc.text('No historical orders supplied.', margin + 6, y + 12);
+        } else {
+          ev.evaluatedOrders.slice(0, 12).forEach((o, i) => {
+            if (i % 2 === 0) {
+              doc.setFillColor(248, 250, 252);
+              doc.rect(margin, y, contentW, 26, 'F');
+            }
+            const matchedKeys = Object.entries(o.matches || {}).filter(([, v]) => v).map(([k]) => k.toUpperCase());
+            doc.setFont('helvetica', 'bold'); doc.setTextColor(15, 23, 42);
+            doc.text(String(o.id || '--').slice(0, 12), margin + 6, y + 12);
+            doc.setFont('helvetica', 'normal');
+            doc.text(String(o.date || '--'), margin + 74, y + 12);
+            doc.text(o.age !== null ? `${o.age}d` : '--', margin + 142, y + 12);
+            doc.text(o.amount ? `$${o.amount}` : '--', margin + 178, y + 12);
+            doc.text(`${o.inWindow ? 'IN WINDOW' : 'OUT'} | Matched: ${matchedKeys.join(', ') || 'None'}`, margin + 230, y + 12);
+            doc.setFontSize(7.5); doc.setTextColor(100, 116, 139);
+            doc.text(`Addr: ${String(o.address || '--').slice(0, 38)} | IP: ${o.ip || '--'} | Dev: ${o.device || '--'}`, margin + 6, y + 22);
+            doc.setFontSize(8.5);
+            y += 28;
+          });
+        }
+        drawFooter();
+
+        // PAGE 3: Fulfillment, Reason-Code Matrix & Customer Communications
+        doc.addPage();
+        drawHeader(3, 'Fulfillment, Tracking & Customer Communications');
+        y = 92;
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text(`Mandatory Reason-Code Fields (${ev.categoryLabel})`, margin, y);
+        y += 14;
+
+        const cfg = REASON_CONFIG[ev.reasonKey];
+        doc.setFontSize(9.5);
+        cfg.fields.forEach(f => {
+          const val = state.checklistValues[f.id] || 'Not provided';
+          const chk = state.checklistChecked[f.id] ? '[VERIFIED]' : '[PENDING]';
+          doc.setFont('helvetica', 'bold'); doc.setTextColor(5, 150, 105);
+          doc.text(chk, margin, y);
+          doc.setTextColor(15, 23, 42);
+          doc.text(`${f.label}:`, margin + 62, y);
+          doc.setFont('helvetica', 'normal'); doc.setTextColor(51, 65, 85);
+          doc.text(String(val).slice(0, 58), margin + 210, y);
+          y += 18;
+        });
+
+        y += 14;
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(11);
+        doc.setTextColor(15, 23, 42);
+        doc.text('Fulfillment & Customer Communications Timeline', margin, y);
+        y += 14;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(30, 41, 59);
+        const logLines = doc.splitTextToSize($('inSupportLog').value || 'No fulfillment or support timeline entries provided.', contentW);
+        doc.text(logLines, margin, y);
+        drawFooter();
+
+        const safeOrder = (orderId || 'packet').replace(/[^a-zA-Z0-9_-]/g, '');
+        doc.save(`DisputeShield_${safeOrder}.pdf`);
+        showToast(`Exported DisputeShield_${safeOrder}.pdf`);
+      }
+
+      // --- Event Bindings ---
+      ['inOrderValue', 'inDisputeFee', 'inCogs', 'inLabor', 'inGateway', 'inNoticeDate', 'inDisputedOrderId', 'inDisputedDate', 'inDisputedEmail', 'inDisputedAddress', 'inDisputedIp', 'inDisputedDevice', 'inMerchantName'].forEach(id => {
+        $(id).addEventListener('input', evaluateAll);
+        $(id).addEventListener('change', evaluateAll);
+      });
+
+      $('inReasonCode').addEventListener('change', () => {
+        renderChecklist();
+        evaluateAll();
+      });
+
+      $('inNarrative').addEventListener('input', () => {
+        state.narrativeEdited = true;
+      });
+
+      $('btnAddPriorOrder').addEventListener('click', () => {
+        state.priorOrders.push({
+          id: `#PRIOR-${state.priorOrders.length + 1}`,
+          date: addDaysISO($('inDisputedDate').value || todayISO(), -150),
+          amount: '',
+          email: $('inDisputedEmail').value || '',
+          address: $('inDisputedAddress').value || '',
+          ip: $('inDisputedIp').value || '',
+          device: $('inDisputedDevice').value || ''
+        });
+        evaluateAll();
+      });
+
+      $('btnLoadSample').addEventListener('click', loadSampleCase);
+      $('btnReset').addEventListener('click', resetAll);
+      $('btnExportPdf').addEventListener('click', exportPDF);
+      $('btnExportTop').addEventListener('click', exportPDF);
+
+      // Initialize defaults
+      $('inNoticeDate').value = todayISO();
+      $('inDisputedDate').value = todayISO();
+      renderChecklist();
+      evaluateAll();
+    })();
+  </script>
+</body>
+</html>
