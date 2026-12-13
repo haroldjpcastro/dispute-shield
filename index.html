@@ -120,6 +120,11 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+    html.theme-switching *,
+    html.theme-switching *::before,
+    html.theme-switching *::after {
+      transition: none !important;
+    }
 
     html {
       background-color: #060A08;
@@ -739,7 +744,7 @@
       white-space: nowrap;
     }
     td {
-      padding: 8px 10px;
+      padding: 7px 7px;
       border-bottom: 1px solid var(--glass-border);
       vertical-align: middle;
     }
@@ -749,7 +754,7 @@
     }
     td input {
       min-height: 32px;
-      padding: 5px 8px;
+      padding: 5px 7px;
       font-size: 12px;
     }
     .badge-chip {
@@ -1191,7 +1196,7 @@
           <div class="form-grid-3" style="margin-bottom: 14px;">
             <div class="field">
               <label for="inMerchantName">Merchant / Store Name</label>
-              <input type="text" id="inMerchantName" placeholder="Frøya Organics DTC">
+              <input type="text" id="inMerchantName" placeholder="Solstice Botanics DTC">
             </div>
             <div class="field">
               <label for="inGatewayDisputeId">Gateway Dispute ID</label>
@@ -1272,6 +1277,7 @@
       function applyTheme(mode) {
         themeMode = mode;
         const resolved = mode === 'system' ? (sysMedia && sysMedia.matches ? 'light' : 'dark') : mode;
+        document.documentElement.classList.add('theme-switching');
         document.documentElement.setAttribute('data-theme', resolved);
         const bgHex = resolved === 'light' ? '#F3F7F5' : '#060A08';
         document.documentElement.style.backgroundColor = bgHex;
@@ -1286,6 +1292,9 @@
           btn.setAttribute('aria-label', label);
         }
         try { localStorage.setItem('app_theme', mode); } catch (_) {}
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          document.documentElement.classList.remove('theme-switching');
+        }));
       }
 
       if (sysMedia && sysMedia.addEventListener) {
@@ -1345,7 +1354,7 @@
           label: 'Not As Described (SNAD)',
           winProb: 0.46,
           fields: [
-            { id: 'skuDetails', label: 'Product SKU & Description', placeholder: 'SKU-FRY-BUNDLE-04' },
+            { id: 'skuDetails', label: 'Product SKU & Description', placeholder: 'SKU-SLB-BUNDLE-04' },
             { id: 'returnUrl', label: 'Return Policy URL', placeholder: 'https://store.com/policies/refund' },
             { id: 'policyAck', label: 'Policy Acknowledgment Log', placeholder: 'Checkout checkbox timestamped' },
             { id: 'supportRef', label: 'Support Ticket Reference', placeholder: 'Zendesk #44192 (No return requested)' }
@@ -1373,12 +1382,21 @@
         }
       };
 
+      const GATEWAY_DEFAULT_FEES = {
+        'Shopify Payments': '15.00',
+        'Stripe': '15.00',
+        'PayPal': '20.00'
+      };
+
       // --- App State ---
       const state = {
         priorOrders: [],
         checklistValues: {},
         checklistChecked: {},
         narrativeEdited: false,
+        ceTokenEdited: false,
+        supportLogEdited: false,
+        feeEdited: false,
         lastEval: null
       };
 
@@ -1458,6 +1476,7 @@
 
           card.querySelector(`#fld_${f.id}`).addEventListener('input', e => {
             state.checklistValues[f.id] = e.target.value;
+            if (f.id === 'ceToken') state.ceTokenEdited = true;
             if (e.target.value.trim() && state.checklistChecked[f.id] === undefined) {
               setCheckedState(true);
             }
@@ -1620,7 +1639,45 @@
           $('inNarrative').value = buildDefaultNarrative(state.lastEval);
         }
 
+        if (!state.ceTokenEdited && reasonKey === 'fraud' && orderVal > 0) {
+          const ages = windowOrders.slice(0, 2).map(o => `${o.age}d`).join(' & ');
+          const tokenText = ceEligible
+            ? `CE 3.0 Eligible (${windowOrders.length} Prior Orders: ${ages})`
+            : 'Standard Representment — CE 3.0 Criteria Unmet';
+          state.checklistValues.ceToken = tokenText;
+          state.checklistChecked.ceToken = ceEligible;
+          const ceInp = $('fld_ceToken');
+          const ceBtn = $('chk_ceToken');
+          if (ceInp) ceInp.value = tokenText;
+          if (ceBtn) {
+            ceBtn.setAttribute('aria-checked', ceEligible ? 'true' : 'false');
+            const box = ceBtn.querySelector('.check-box');
+            if (box) box.textContent = ceEligible ? '✓' : '';
+          }
+        }
+
+        if (!state.supportLogEdited && orderVal > 0) {
+          $('inSupportLog').value = buildDefaultSupportLog(state.lastEval);
+        }
+
         renderPriorOrdersTable(evaluatedOrders);
+      }
+
+      function buildDefaultSupportLog(ev) {
+        const orderId = $('inDisputedOrderId').value || '[Order ID]';
+        const dDate = $('inDisputedDate').value || ev.noticeDate || todayISO();
+        const nDate = ev.noticeDate || todayISO();
+        const ip = $('inDisputedIp').value || '[IP]';
+        const addr = $('inDisputedAddress').value || '[Shipping Address]';
+        const priorIds = ev.windowOrders.slice(0, 2).map(o => o.id).join(', ');
+        const ceLine = ev.ceEligible && ev.reasonKey === 'fraud'
+          ? `[${nDate} 08:40 UTC] Chargeback notice received (${ev.categoryLabel}). Automated CE 3.0 check matched ${ev.windowOrders.length} prior settled orders (${priorIds}).`
+          : `[${nDate} 08:40 UTC] Chargeback notice received (${ev.categoryLabel}). Standard representment packet compiled for ${ev.gateway}.`;
+        return [
+          `[${dDate} 14:18 UTC] Order ${orderId} ($${ev.orderVal.toFixed(2)}) placed with AVS=Y, CVV=M, IP ${ip}.`,
+          `[${addDaysISO(dDate, 1)} 21:05 UTC] Carrier delivery scan confirmed at ${addr}.`,
+          ceLine
+        ].join('\n');
       }
 
       function buildDefaultNarrative(ev) {
@@ -1649,10 +1706,10 @@
 
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td><input type="text" data-k="id" value="${escapeHtml(ord.id)}" class="mono-input" style="min-width:86px;"></td>
-            <td><input type="date" data-k="date" value="${escapeHtml(ord.date)}" style="min-width:128px;"></td>
+            <td><input type="text" data-k="id" value="${escapeHtml(ord.id)}" class="mono-input" style="min-width:112px;"></td>
+            <td><input type="date" data-k="date" value="${escapeHtml(ord.date)}" style="min-width:132px;"></td>
             <td style="font-family:var(--font-mono); white-space:nowrap;">${ageText}</td>
-            <td><input type="number" step="0.01" data-k="amount" value="${escapeHtml(ord.amount)}" class="mono-input" style="min-width:76px;"></td>
+            <td><input type="number" step="0.01" data-k="amount" value="${escapeHtml(ord.amount)}" class="mono-input" style="min-width:94px;"></td>
             <td><input type="text" data-k="email" value="${escapeHtml(ord.email)}" style="min-width:140px;"></td>
             <td><input type="text" data-k="address" value="${escapeHtml(ord.address)}" style="min-width:160px;"></td>
             <td><input type="text" data-k="ip" value="${escapeHtml(ord.ip)}" class="mono-input" style="min-width:110px;"></td>
@@ -1728,20 +1785,20 @@
         $('inNoticeDate').value = today;
         $('inReasonCode').value = 'fraud';
 
-        $('inDisputedOrderId').value = '#FRY-88412';
+        $('inDisputedOrderId').value = '#SLB-88412';
         $('inDisputedDate').value = addDaysISO(today, -2);
         $('inDisputedEmail').value = 'm.henderson@pacificmail.io';
         $('inDisputedAddress').value = '1420 NW Flanders St, Portland OR 97209';
         $('inDisputedIp').value = '172.58.194.12';
         $('inDisputedDevice').value = 'fp_9c4e77b10a';
 
-        $('inMerchantName').value = 'Frøya Organics DTC';
+        $('inMerchantName').value = 'Solstice Botanics DTC';
         $('inGatewayDisputeId').value = 'dp_3Q8xL92eZvKYlo2C';
         $('inCardLast4').value = 'Visa •••• 4242';
 
         state.priorOrders = [
           {
-            id: '#FRY-71204',
+            id: '#SLB-71204',
             date: addDaysISO(today, -184),
             amount: '310.00',
             email: 'm.henderson@pacificmail.io',
@@ -1750,7 +1807,7 @@
             device: 'fp_9c4e77b10a'
           },
           {
-            id: '#FRY-63918',
+            id: '#SLB-63918',
             date: addDaysISO(today, -296),
             amount: '245.00',
             email: 'm.henderson@pacificmail.io',
@@ -1768,12 +1825,9 @@
         };
         state.checklistChecked = { avsMatch: true, cvvPass: true, ceToken: true, orderIpLog: true };
         state.narrativeEdited = false;
-
-        $('inSupportLog').value = [
-          `[${addDaysISO(today, -2)} 14:18 UTC] Order #FRY-88412 ($740.00) placed with AVS=Y, CVV=M, IP 172.58.194.12.`,
-          `[${addDaysISO(today, -1)} 21:05 UTC] Carrier UPS Ground #1Z999AA10123456784 delivered to 1420 NW Flanders St (Front Porch Photo + GPS).`,
-          `[${today} 08:40 UTC] Chargeback notice received (Visa 10.4). Automated CE 3.0 check matched 2 prior settled orders (#FRY-71204, #FRY-63918).`
-        ].join('\n');
+        state.ceTokenEdited = false;
+        state.supportLogEdited = false;
+        state.feeEdited = false;
 
         renderChecklist();
         evaluateAll();
@@ -1785,7 +1839,7 @@
         ['inOrderValue', 'inCogs', 'inDisputedOrderId', 'inDisputedEmail', 'inDisputedAddress', 'inDisputedIp', 'inDisputedDevice', 'inMerchantName', 'inGatewayDisputeId', 'inCardLast4', 'inNarrative', 'inSupportLog'].forEach(id => {
           $(id).value = '';
         });
-        $('inDisputeFee').value = '15.00';
+        $('inDisputeFee').value = GATEWAY_DEFAULT_FEES[$('inGateway').value] || '15.00';
         $('inLabor').value = '25.00';
         $('inNoticeDate').value = todayISO();
         $('inDisputedDate').value = todayISO();
@@ -1795,6 +1849,9 @@
         state.checklistValues = {};
         state.checklistChecked = {};
         state.narrativeEdited = false;
+        state.ceTokenEdited = false;
+        state.supportLogEdited = false;
+        state.feeEdited = false;
         renderChecklist();
         evaluateAll();
         showToast('Workspace cleared.');
@@ -2025,6 +2082,18 @@
         $(id).addEventListener('change', evaluateAll);
       });
 
+      $('inDisputeFee').addEventListener('input', () => {
+        state.feeEdited = true;
+      });
+
+      $('inGateway').addEventListener('change', () => {
+        if (!state.feeEdited) {
+          const defFee = GATEWAY_DEFAULT_FEES[$('inGateway').value] || '15.00';
+          $('inDisputeFee').value = defFee;
+          evaluateAll();
+        }
+      });
+
       $('inReasonCode').addEventListener('change', () => {
         renderChecklist();
         evaluateAll();
@@ -2034,15 +2103,19 @@
         state.narrativeEdited = true;
       });
 
+      $('inSupportLog').addEventListener('input', () => {
+        state.supportLogEdited = true;
+      });
+
       $('btnAddPriorOrder').addEventListener('click', () => {
         state.priorOrders.push({
           id: `#PRIOR-${state.priorOrders.length + 1}`,
-          date: addDaysISO($('inDisputedDate').value || todayISO(), -150),
+          date: '',
           amount: '',
-          email: $('inDisputedEmail').value || '',
-          address: $('inDisputedAddress').value || '',
-          ip: $('inDisputedIp').value || '',
-          device: $('inDisputedDevice').value || ''
+          email: '',
+          address: '',
+          ip: '',
+          device: ''
         });
         evaluateAll();
       });
