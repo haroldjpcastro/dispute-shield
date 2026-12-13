@@ -614,11 +614,6 @@
       min-height: 38px;
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    @media (max-width: 767px) {
-      input, select, textarea {
-        font-size: 16px;
-      }
-    }
     input[type="date"],
     input[type="time"],
     input[type="datetime-local"] {
@@ -640,6 +635,11 @@
     .mono-input {
       font-family: var(--font-mono);
       font-size: 12.5px;
+    }
+    @media (pointer: coarse), (max-width: 1023px) {
+      input, select, textarea, .mono-input {
+        font-size: 16px;
+      }
     }
 
     /* CE 3.0 Rules Checklist */
@@ -793,16 +793,35 @@
     .check-head {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .check-head input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      min-height: 16px;
-      accent-color: var(--emerald-primary);
-      flex-shrink: 0;
+      gap: 9px;
+      width: 100%;
+      min-height: 44px;
+      padding: 4px 0;
+      margin-bottom: 4px;
+      background: transparent;
+      border: none;
+      color: inherit;
+      font: inherit;
+      text-align: left;
       cursor: pointer;
+    }
+    .check-box {
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      border: 1.5px solid var(--glass-border-light);
+      background: var(--bg-input);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .check-head[aria-checked="true"] .check-box {
+      background: var(--emerald-primary);
+      border-color: var(--emerald-bright);
     }
     .check-title {
       font-size: 12.5px;
@@ -1421,23 +1440,31 @@
           const card = document.createElement('div');
           card.className = 'check-card';
           card.innerHTML = `
-            <div class="check-head">
-              <input type="checkbox" id="chk_${f.id}" ${checked ? 'checked' : ''} aria-label="Verify ${escapeHtml(f.label)}">
+            <button type="button" role="checkbox" aria-checked="${checked ? 'true' : 'false'}" class="check-head" id="chk_${f.id}">
+              <span class="check-box" aria-hidden="true">${checked ? '✓' : ''}</span>
               <span class="check-title">${escapeHtml(f.label)}</span>
-            </div>
+            </button>
             <input type="text" id="fld_${f.id}" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.placeholder)}" class="mono-input">
           `;
           grid.appendChild(card);
 
+          const chkBtn = card.querySelector(`#chk_${f.id}`);
+          const chkBox = chkBtn.querySelector('.check-box');
+          const setCheckedState = (next) => {
+            state.checklistChecked[f.id] = next;
+            chkBtn.setAttribute('aria-checked', next ? 'true' : 'false');
+            chkBox.textContent = next ? '✓' : '';
+          };
+
           card.querySelector(`#fld_${f.id}`).addEventListener('input', e => {
             state.checklistValues[f.id] = e.target.value;
             if (e.target.value.trim() && state.checklistChecked[f.id] === undefined) {
-              card.querySelector(`#chk_${f.id}`).checked = true;
-              state.checklistChecked[f.id] = true;
+              setCheckedState(true);
             }
           });
-          card.querySelector(`#chk_${f.id}`).addEventListener('change', e => {
-            state.checklistChecked[f.id] = e.target.checked;
+          chkBtn.addEventListener('click', () => {
+            const curr = chkBtn.getAttribute('aria-checked') === 'true';
+            setCheckedState(!curr);
           });
         });
 
